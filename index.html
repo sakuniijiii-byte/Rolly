@@ -13,8 +13,8 @@
       --panel: rgba(12, 10, 8, 0.72);
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
-    #app { position: fixed; inset: 0; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+    #app { position: fixed; inset: 0; touch-action: none; }
     canvas { display: block; }
 
     /* ---------- Loading screen ---------- */
@@ -95,6 +95,70 @@
       border-radius: 12px; padding: 12px 14px; font-size: 12.5px; line-height: 1.7; opacity: .9; }
     #controls b { color: var(--accent); }
     kbd { background:#2a2418; border:1px solid #4a3f28; border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:11px; }
+
+    /* ---------- Touch controls (joystick + buttons) ---------- */
+    #touch-toggle {
+      position: fixed; top: 14px; left: 14px; z-index: 26;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: var(--panel); border: 1px solid rgba(255,207,77,.35);
+      font-size: 22px; line-height: 1; cursor: pointer; pointer-events: auto;
+      display: flex; align-items: center; justify-content: center;
+    }
+    body.touch #touch-toggle { background: rgba(255,207,77,.3); border-color: var(--accent); }
+
+    #touch-ui { position: fixed; inset: 0; z-index: 21; pointer-events: none; display: none; }
+    body.touch #touch-ui { display: block; }
+
+    #joystick {
+      position: absolute; left: 22px; bottom: 96px;
+      width: 132px; height: 132px; border-radius: 50%;
+      background: rgba(20,18,14,.45); border: 2px solid rgba(255,255,255,.28);
+      pointer-events: auto; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      backdrop-filter: blur(2px);
+    }
+    #joystick-knob {
+      position: absolute; left: 50%; top: 50%;
+      width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7a6e58, #2c261c);
+      border: 2px solid rgba(255,207,77,.65);
+      box-shadow: 0 6px 18px rgba(0,0,0,.55);
+      pointer-events: none;
+    }
+
+    .tbtn {
+      position: absolute; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.4); color: #fff;
+      font-family: inherit; font-weight: bold; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: auto; touch-action: none;
+      user-select: none; -webkit-user-select: none;
+      box-shadow: 0 8px 22px rgba(0,0,0,.5);
+    }
+    .tbtn .em { font-size: 26px; line-height: 1.1; }
+    .tbtn .lbl { font-size: 11px; letter-spacing: 1.5px; }
+    .tbtn.pressed { filter: brightness(1.4); transform: scale(.93); }
+
+    #btn-attack { right: 22px; bottom: 96px; width: 86px; height: 86px;
+      background: radial-gradient(circle at 35% 30%, #ffa04d, #d93a1e); }
+    #btn-roll { right: 124px; bottom: 76px; width: 68px; height: 68px;
+      background: radial-gradient(circle at 35% 30%, #6db3ff, #2456c8); }
+    #btn-interact { right: 32px; bottom: 198px; width: 68px; height: 68px; color: #241a05;
+      background: radial-gradient(circle at 35% 30%, #ffe08a, #e0a52a); }
+    #btn-interact.active { border-color: #fff; animation: tbtn-pulse .6s ease-in-out infinite alternate; }
+    @keyframes tbtn-pulse { from { transform: scale(1); } to { transform: scale(1.14); box-shadow: 0 0 28px rgba(255,210,77,.9); } }
+
+    /* in touch mode, move the bars + prompt out of the thumbs' way and hide keyboard hints */
+    body.touch #controls { display: none; }
+    body.touch #health-wrap { bottom: 248px; }
+    body.touch #gang-wrap { bottom: 248px; }
+    body.touch #prompt { bottom: 262px; max-width: 92vw; text-align: center; }
+
+    @media (max-width: 700px) {
+      #objective { font-size: 13px; padding: 8px 14px; top: 12px; }
+      #controls { display: none; }
+      body.touch #health-wrap, body.touch #gang-wrap { width: 168px; }
+    }
   </style>
 </head>
 <body>
@@ -132,7 +196,17 @@
 
     <div id="toast"></div>
     <div id="prompt">Press <b>E</b> to interact</div>
+
+    <!-- Touch controls: shown automatically on touch devices, or via the 🎮 button -->
+    <div id="touch-ui">
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <button id="btn-interact" class="tbtn" aria-label="Use / interact"><span class="em">🧀</span><span class="lbl">USE</span></button>
+      <button id="btn-roll" class="tbtn" aria-label="Roll dash"><span class="em">💨</span><span class="lbl">ROLL</span></button>
+      <button id="btn-attack" class="tbtn" aria-label="Attack"><span class="em">🥊</span><span class="lbl">HIT</span></button>
+    </div>
   </div>
+
+  <button id="touch-toggle" title="Show / hide touch controls">🎮</button>
 
   <div id="card">
     <div class="card-inner">

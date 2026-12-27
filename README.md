@@ -62,7 +62,8 @@ src/world.js        the basement: room, bulb flicker, colliders, cheese nook
 src/mouse.js        player mouse mesh, movement, attack/roll combat
 src/cockroach.js    roach gang mesh + chase/attack AI + health bars
 src/cheese.js       the hidden, rideable cheese wheel
-src/input.js        keyboard + pointer-lock / drag mouse-look
+src/input.js        keyboard + pointer-lock / drag mouse-look + touch-look
+src/touchui.js      on-screen joystick + HIT / ROLL / USE buttons
 src/textures.js     procedural canvas textures (concrete, rust, cheese…)
 src/ui.js           HUD wiring (objectives, toasts, story cards)
 ```

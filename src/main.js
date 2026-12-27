@@ -15,6 +15,7 @@ class Game {
   constructor() {
     this.ui = new UI();
     this.input = new Input(document.getElementById('app'));
+    this.touchUI = new TouchUI(this.input); // joystick + on-screen buttons
     this.clock = new THREE.Clock();
 
     this.setupRenderer();

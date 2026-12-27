@@ -51,6 +51,50 @@ export class Input {
         this._lastX = e.clientX; this._lastY = e.clientY;
       }
     });
+
+    // ---- Touch look: drag anywhere on the canvas to rotate the camera ----
+    // (touches on the joystick/buttons never reach here — they're separate elements)
+    this._touchLookId = null;
+    this._touchLX = 0; this._touchLY = 0;
+    this.dom.addEventListener('touchstart', (e) => {
+      if (this._touchLookId === null && e.changedTouches.length) {
+        const t = e.changedTouches[0];
+        this._touchLookId = t.identifier;
+        this._touchLX = t.clientX; this._touchLY = t.clientY;
+      }
+      e.preventDefault(); // stop synthetic mouse events / scrolling / pinch-zoom
+    }, { passive: false });
+    this.dom.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this._touchLookId) {
+          this.mouseDX += (t.clientX - this._touchLX) * 1.6;
+          this.mouseDY += (t.clientY - this._touchLY) * 1.6;
+          this._touchLX = t.clientX; this._touchLY = t.clientY;
+        }
+      }
+      e.preventDefault();
+    }, { passive: false });
+    const endTouch = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this._touchLookId) this._touchLookId = null;
+      }
+    };
+    this.dom.addEventListener('touchend', endTouch);
+    this.dom.addEventListener('touchcancel', endTouch);
+  }
+
+  // --- virtual (on-screen) controls API, used by touchui.js ---
+  setVirtualMove(x, z) {
+    this.virtual.x = x;
+    this.virtual.z = z;
+    this.virtual.active = Math.hypot(x, z) > 0.12; // small deadzone
+  }
+  clearVirtualMove() { this.setVirtualMove(0, 0); }
+
+  // queue an edge-triggered press (same codes the keyboard produces)
+  queuePress(code) {
+    if (!this.enabled) return;
+    this.pressed.add(code);
   }
 
   down(code) { return this.keys.has(code); }
