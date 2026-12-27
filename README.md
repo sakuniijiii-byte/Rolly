@@ -28,6 +28,17 @@ and **roll** out through the glowing exit door.
 | Dash / roll | `Shift` |
 | Claim cheese | `E` (when prompted) |
 
+### Touch / mobile controls
+
+On touch devices a control layer appears automatically (or tap the 🎮 button
+in the top-left to show/hide it anywhere):
+
+- **Left joystick** — virtual stick to move Rolly (drag anywhere on the stick).
+- **Drag the screen** with another finger to look around the camera.
+- **🥊 HIT** — big button; tap or hold to punch the cockroaches.
+- **💨 ROLL** — dash-roll (i-frames while rolling!).
+- **🧀 USE** — claim the cheese wheel; it pulses when you're close enough.
+
 ## Run it
 
 ```bash

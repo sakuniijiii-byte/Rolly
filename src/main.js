@@ -10,12 +10,19 @@ import { Cheese } from './cheese.js';
 import { spawnGang } from './cockroach.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { TouchUI } from './touchui.js';
 
 class Game {
   constructor() {
     this.ui = new UI();
     this.input = new Input(document.getElementById('app'));
-    this.touchUI = new TouchUI(this.input); // joystick + on-screen buttons
+    // joystick + on-screen buttons (guarded: touch UI must never break the game)
+    try {
+      this.touchUI = new TouchUI(this.input);
+    } catch (err) {
+      console.warn('TouchUI unavailable, continuing without it:', err);
+      this.touchUI = { setInteractActive() {} };
+    }
     this.clock = new THREE.Clock();
 
     this.setupRenderer();
@@ -78,6 +85,7 @@ class Game {
   }
 
   async boot() {
+    window.__rollyBooted = true; // tells the loader watchdog in index.html we're alive
     this.ui.setLoad(0.2);
     await wait(120);
     this.ui.setLoad(0.5);
@@ -237,6 +245,9 @@ class Game {
     const nearCheese = playerXZ.distanceTo(
       new THREE.Vector3(this.cheese.root.position.x, 0, this.cheese.root.position.z)
     ) < 3.2;
+
+    // pulse the touch USE button only when claiming is actually possible
+    this.touchUI?.setInteractActive(this.claimed && !this.cheese.mounted && nearCheese);
     if (this.claimed && !this.cheese.mounted) {
       if (nearCheese) {
         this.ui.showPrompt('Press <b>E</b> to claim the cheese wheel');

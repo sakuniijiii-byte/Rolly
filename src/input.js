@@ -8,6 +8,8 @@ export class Input {
     this.mouseDY = 0;
     this.locked = false;
     this.enabled = true;
+    // virtual (touch joystick) movement, merged in moveVector()
+    this.virtual = { x: 0, z: 0, active: false };
 
     window.addEventListener('keydown', (e) => {
       if (!this.enabled) return;
@@ -110,6 +112,13 @@ export class Input {
 
   // movement vector in camera space (x = strafe, z = forward)
   moveVector() {
+    // touch joystick takes priority when deflected beyond the deadzone
+    if (this.virtual && this.virtual.active) {
+      let vx = this.virtual.x, vz = this.virtual.z;
+      const len = Math.hypot(vx, vz);
+      if (len > 1) { vx /= len; vz /= len; }
+      return { x: vx, z: vz };
+    }
     let x = 0, z = 0;
     if (this.down('KeyW') || this.down('ArrowUp')) z -= 1;
     if (this.down('KeyS') || this.down('ArrowDown')) z += 1;

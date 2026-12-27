@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rolly — The Mouse &amp; the Cheese Wheel</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧀</text></svg>" />
   <style>
@@ -182,6 +182,7 @@
       <div><b>Attack</b> <kbd>Space</kbd> / Click</div>
       <div><b>Dash</b> <kbd>Shift</kbd></div>
       <div><b>Interact</b> <kbd>E</kbd></div>
+      <div><b>Touch</b> 🎮 joystick + buttons</div>
     </div>
 
     <div id="health-wrap">
@@ -216,6 +217,22 @@
     </div>
   </div>
 
+  <script>
+    // Loader watchdog: if the game module ever fails to boot, say so on the
+    // loader screen instead of hanging silently forever.
+    window.__rollyBooted = false;
+    window.addEventListener('error', function (e) {
+      if (window.__rollyBooted) return;
+      var hint = document.querySelector('#loader .hint-keys');
+      if (hint) hint.textContent = '⚠️ ' + (e.message || 'Failed to load') + ' — please reopen the preview';
+    });
+    setTimeout(function () {
+      if (!window.__rollyBooted) {
+        var hint = document.querySelector('#loader .hint-keys');
+        if (hint) hint.textContent = 'Still loading… if this stays, reopen the game preview';
+      }
+    }, 9000);
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
