@@ -21,13 +21,26 @@
     #loader {
       position: fixed; inset: 0; z-index: 50;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      /* generated basement concept art, darkened so the title stays readable */
-      background:
-        linear-gradient(rgba(5,6,10,.62), rgba(5,6,10,.78)),
-        url('/art/basement_hero.jpg') center / cover no-repeat,
-        radial-gradient(circle at 50% 40%, #1a160f 0%, #05060a 70%);
-      transition: opacity .8s ease; text-align: center; padding: 24px;
+      background: radial-gradient(circle at 50% 40%, #1a160f 0%, #05060a 70%);
+      transition: opacity .8s ease; text-align: center; padding: 24px; overflow: hidden;
     }
+    /* crossfading backdrop: generated hero art + repo basement reference photos */
+    .loader-bg {
+      position: absolute; inset: 0; background-size: cover; background-position: center;
+      opacity: 0; transition: opacity 1.4s ease;
+    }
+    .loader-bg.active { opacity: 1; }
+    .loader-shade {
+      position: absolute; inset: 0;
+      background: linear-gradient(rgba(5,6,10,.62), rgba(5,6,10,.8));
+    }
+    #loader > :not(.loader-bg):not(.loader-shade) { position: relative; z-index: 2; }
+    #loader-gallery { display: flex; gap: 10px; margin-top: 24px; }
+    #loader-gallery img {
+      width: 112px; height: 70px; object-fit: cover; border-radius: 8px;
+      border: 1px solid rgba(255,207,77,.35); opacity: .92; box-shadow: 0 6px 18px rgba(0,0,0,.5);
+    }
+    @media (max-height: 620px) { #loader-gallery { display: none; } }
     #loader.hidden { opacity: 0; pointer-events: none; }
     #loader h1 { font-size: clamp(34px, 7vw, 72px); margin: 0; letter-spacing: 4px; color: var(--accent); text-shadow: 0 4px 24px rgba(255,180,40,.35); }
     #loader p { max-width: 560px; opacity: .8; line-height: 1.5; }
@@ -46,6 +59,19 @@
 
     #health-wrap { position: absolute; left: 22px; bottom: 22px; width: 240px; }
     #health-label { font-size: 12px; letter-spacing: 2px; opacity: .75; margin-bottom: 6px; }
+    /* repo reference portraits framing the vitality / gang bars */
+    #health-wrap { padding-left: 62px; }
+    #gang-wrap { padding-right: 62px; }
+    #player-portrait, #gang-portrait {
+      position: absolute; top: -4px; width: 54px; height: 54px; border-radius: 50%;
+      object-fit: cover; background: #171310; box-shadow: 0 4px 14px rgba(0,0,0,.55);
+    }
+    #player-portrait { left: 0; border: 2px solid rgba(255,207,77,.75); }
+    #gang-portrait { right: 0; border: 2px solid rgba(255,120,80,.75); }
+    body.touch #health-wrap { padding-left: 52px; }
+    body.touch #gang-wrap { padding-right: 52px; }
+    body.touch #player-portrait, body.touch #gang-portrait { width: 44px; height: 44px; }
+    .tbtn .btn-icon { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; background: #fff3d6; }
     #health-bar { height: 16px; border-radius: 8px; background: #2a1313; border: 1px solid rgba(255,90,77,.4); overflow: hidden; }
     #health-fill { height: 100%; width: 100%; background: linear-gradient(90deg,#ff5a4d,#ffb24d); transition: width .2s; }
 
@@ -175,10 +201,20 @@
   <div id="app"></div>
 
   <div id="loader">
+    <div class="loader-bg active" style="background-image:url('/art/basement_hero.jpg')"></div>
+    <div class="loader-bg" style="background-image:url('/refs/basement-1.jpg')"></div>
+    <div class="loader-bg" style="background-image:url('/refs/basement-4.jpg')"></div>
+    <div class="loader-shade"></div>
     <h1>ROLLY</h1>
     <p>A tiny mouse. A dark basement. One wheel of cheese worth fighting for.</p>
     <div class="bar"><i id="load-bar"></i></div>
     <div class="hint-keys">Loading the basement…</div>
+    <div id="loader-gallery">
+      <img src="/art/mouse_hero.jpg" alt="Rolly concept art" />
+      <img src="/art/roach_gang.jpg" alt="Roach Crew concept art" />
+      <img src="/refs/basement-1.jpg" alt="Basement reference" />
+      <img src="/art/fight_hero.jpg" alt="Fight scene art" />
+    </div>
   </div>
 
   <div id="flash"></div>
@@ -197,11 +233,13 @@
     </div>
 
     <div id="health-wrap">
+      <img id="player-portrait" src="/portraits/mouse.jpg" alt="Rolly" />
       <div id="health-label">MOUSE VITALITY</div>
       <div id="health-bar"><div id="health-fill"></div></div>
     </div>
 
     <div id="gang-wrap">
+      <img id="gang-portrait" src="/portraits/roach.jpg" alt="Roach Crew" />
       <div id="gang-label">ROACH CREW</div>
       <div id="gang-bar"><div id="gang-fill"></div></div>
     </div>
@@ -212,7 +250,7 @@
     <!-- Touch controls: shown automatically on touch devices, or via the 🎮 button -->
     <div id="touch-ui">
       <div id="joystick"><div id="joystick-knob"></div></div>
-      <button id="btn-interact" class="tbtn" aria-label="Use / interact"><span class="em">🧀</span><span class="lbl">USE</span></button>
+      <button id="btn-interact" class="tbtn" aria-label="Use / interact"><span class="em"><img class="btn-icon" src="/refs/cheese-2.jpg" alt="cheese wheel" /></span><span class="lbl">USE</span></button>
       <button id="btn-roll" class="tbtn" aria-label="Roll dash"><span class="em">💨</span><span class="lbl">ROLL</span></button>
       <button id="btn-attack" class="tbtn" aria-label="Attack"><span class="em">🥊</span><span class="lbl">HIT</span></button>
     </div>
@@ -244,6 +282,18 @@
         if (hint) hint.textContent = 'Still loading… if this stays, reopen the game preview';
       }
     }, 9000);
+    // loader slideshow: cycle the repo basement photos behind the title
+    try {
+      var bgs = document.querySelectorAll('#loader .loader-bg');
+      var bi = 0;
+      if (bgs.length > 1) {
+        setInterval(function () {
+          bgs[bi].classList.remove('active');
+          bi = (bi + 1) % bgs.length;
+          bgs[bi].classList.add('active');
+        }, 3400);
+      }
+    } catch (e) { /* slideshow is decorative */ }
   </script>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -59,7 +59,12 @@ npm run build    # production build into dist/
   `game/assets/refs/` (dark concrete basements, cartoon mouse character
   design, yellow cheese wheels, giant cockroach art) and drove the art
   direction: grimy concrete + rust, one warm hanging bulb, big-eared gray
-  mouse, glossy brown roaches with glowing eyes.
+  mouse, glossy brown roaches with glowing eyes. The clean (watermark-free)
+  ones are also **used directly in the game** via `public/refs/` +
+  `public/portraits/`: basement photos in the loading slideshow and concept
+  gallery, a photo-concrete crop from basement ref #2 as the pillar texture,
+  mouse/roach reference portraits in the HUD, and the cheese-wheel reference
+  as the touch USE-button icon.
 - **Generated concept art** in `public/art/` (`basement_hero.jpg` is the
   loading-screen backdrop; `mouse_hero.jpg` / `roach_gang.jpg` were used as
   character design targets for the procedural models).

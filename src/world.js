@@ -203,7 +203,16 @@ export function buildWorld(scene) {
 
   // concrete pillar with B-12 stencil (left side of the hero image)
   {
-    const pm = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xa89f8d, roughness: 0.95 });
+    const pm = new THREE.MeshStandardMaterial({ color: 0xa89f8d, roughness: 0.95 });
+    // real photo-concrete texture cropped from the basement reference image;
+    // falls back to the painted plaster texture if it ever fails to load
+    try {
+      new THREE.TextureLoader().load('/refs/concrete_wall.jpg', (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        pm.map = t; pm.color.set(0xffffff); pm.needsUpdate = true;
+      });
+    } catch (e) { pm.map = wallTex; pm.needsUpdate = true; }
     const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, ROOM.h, 2.2), pm);
     pillar.position.set(-11, ROOM.h / 2, 7); pillar.castShadow = true; pillar.receiveShadow = true;
     group.add(pillar);
