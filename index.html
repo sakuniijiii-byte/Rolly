@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rolly — The Mouse &amp; the Cheese Wheel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧀</text></svg>" />
+  <style>
+    :root {
+      --ink: #e9e1cf;
+      --accent: #ffcf4d;
+      --danger: #ff5a4d;
+      --panel: rgba(12, 10, 8, 0.72);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #05060a; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; }
+
+    /* ---------- Loading screen ---------- */
+    #loader {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      /* generated basement concept art, darkened so the title stays readable */
+      background:
+        linear-gradient(rgba(5,6,10,.62), rgba(5,6,10,.78)),
+        url('/art/basement_hero.jpg') center / cover no-repeat,
+        radial-gradient(circle at 50% 40%, #1a160f 0%, #05060a 70%);
+      transition: opacity .8s ease; text-align: center; padding: 24px;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    #loader h1 { font-size: clamp(34px, 7vw, 72px); margin: 0; letter-spacing: 4px; color: var(--accent); text-shadow: 0 4px 24px rgba(255,180,40,.35); }
+    #loader p { max-width: 560px; opacity: .8; line-height: 1.5; }
+    .bar { width: min(420px, 80vw); height: 8px; border-radius: 6px; background: #2a2418; margin-top: 22px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg,#ffcf4d,#ff8a3d); transition: width .3s; }
+    .hint-keys { margin-top: 26px; font-size: 13px; opacity:.6; letter-spacing:1px; }
+
+    /* ---------- HUD ---------- */
+    #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+    #objective {
+      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--panel); padding: 10px 20px; border-radius: 999px; border: 1px solid rgba(255,207,77,.25);
+      font-size: 15px; letter-spacing: .5px; backdrop-filter: blur(6px); max-width: 86vw; text-align:center;
+    }
+    #objective b { color: var(--accent); }
+
+    #health-wrap { position: absolute; left: 22px; bottom: 22px; width: 240px; }
+    #health-label { font-size: 12px; letter-spacing: 2px; opacity: .75; margin-bottom: 6px; }
+    #health-bar { height: 16px; border-radius: 8px; background: #2a1313; border: 1px solid rgba(255,90,77,.4); overflow: hidden; }
+    #health-fill { height: 100%; width: 100%; background: linear-gradient(90deg,#ff5a4d,#ffb24d); transition: width .2s; }
+
+    #gang-wrap { position: absolute; right: 22px; bottom: 22px; width: 240px; text-align: right; }
+    #gang-label { font-size: 12px; letter-spacing: 2px; opacity: .75; margin-bottom: 6px; }
+    #gang-bar { height: 16px; border-radius: 8px; background: #13180a; border: 1px solid rgba(160,220,90,.4); overflow: hidden; }
+    #gang-fill { height: 100%; width: 100%; background: linear-gradient(90deg,#9bdc4d,#d8ff7a); transition: width .25s; }
+
+    #toast {
+      position: absolute; top: 84px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      background: var(--panel); padding: 8px 18px; border-radius: 10px; font-size: 14px; opacity: 0;
+      transition: opacity .35s, transform .35s; border: 1px solid rgba(255,255,255,.08);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* interaction prompt */
+    #prompt {
+      position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+      background: rgba(255,207,77,.92); color: #1a1408; font-weight: bold; padding: 10px 18px; border-radius: 12px;
+      font-size: 15px; opacity: 0; transition: opacity .2s; box-shadow: 0 6px 24px rgba(255,180,40,.4);
+    }
+    #prompt.show { opacity: 1; }
+
+    /* damage flash */
+    #flash { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(255,30,20,.55) 100%); opacity: 0; transition: opacity .12s; }
+
+    /* ---------- Center story card ---------- */
+    #card {
+      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+      background: rgba(3,4,8,.55); backdrop-filter: blur(3px); pointer-events: auto;
+    }
+    #card.show { display: flex; }
+    .card-inner {
+      max-width: 620px; margin: 24px; background: var(--panel); border: 1px solid rgba(255,207,77,.25);
+      border-radius: 18px; padding: 34px 38px; text-align: center; box-shadow: 0 24px 80px rgba(0,0,0,.6);
+    }
+    .card-inner h2 { color: var(--accent); margin: 0 0 14px; font-size: 30px; letter-spacing: 1px; }
+    .card-inner p { line-height: 1.65; font-size: 16px; opacity: .92; }
+    .card-inner button {
+      margin-top: 22px; pointer-events: auto; cursor: pointer; border: none; border-radius: 999px;
+      padding: 12px 30px; font-size: 16px; font-weight: bold; letter-spacing: .5px; color: #1a1408;
+      background: linear-gradient(90deg,#ffcf4d,#ff9a3d); box-shadow: 0 8px 24px rgba(255,160,40,.4);
+    }
+    .card-inner button:hover { filter: brightness(1.08); }
+
+    #controls { position: absolute; right: 22px; top: 18px; background: var(--panel); border:1px solid rgba(255,255,255,.08);
+      border-radius: 12px; padding: 12px 14px; font-size: 12.5px; line-height: 1.7; opacity: .9; }
+    #controls b { color: var(--accent); }
+    kbd { background:#2a2418; border:1px solid #4a3f28; border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:11px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="loader">
+    <h1>ROLLY</h1>
+    <p>A tiny mouse. A dark basement. One wheel of cheese worth fighting for.</p>
+    <div class="bar"><i id="load-bar"></i></div>
+    <div class="hint-keys">Loading the basement…</div>
+  </div>
+
+  <div id="flash"></div>
+
+  <div id="hud">
+    <div id="objective">Objective: <b id="objective-text">…</b></div>
+
+    <div id="controls">
+      <div><b>Move</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+      <div><b>Look</b> Mouse / drag</div>
+      <div><b>Attack</b> <kbd>Space</kbd> / Click</div>
+      <div><b>Dash</b> <kbd>Shift</kbd></div>
+      <div><b>Interact</b> <kbd>E</kbd></div>
+    </div>
+
+    <div id="health-wrap">
+      <div id="health-label">MOUSE VITALITY</div>
+      <div id="health-bar"><div id="health-fill"></div></div>
+    </div>
+
+    <div id="gang-wrap">
+      <div id="gang-label">COCKROACH GANG</div>
+      <div id="gang-bar"><div id="gang-fill"></div></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="prompt">Press <b>E</b> to interact</div>
+  </div>
+
+  <div id="card">
+    <div class="card-inner">
+      <h2 id="card-title">Title</h2>
+      <p id="card-body">Body</p>
+      <button id="card-btn">Continue</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
