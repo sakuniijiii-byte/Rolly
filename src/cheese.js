@@ -1,6 +1,10 @@
 // The wheel of cheese: hidden prize + rideable vehicle once claimed.
+// Modeled on the reference image: bright pale-gold glossy wheel with a wedge
+// cut out revealing the deeper orange interior.
 import * as THREE from 'three';
 import { cheeseTexture } from './textures.js';
+
+const WEDGE = 0.45; // half-angle of the cut-out wedge
 
 export class Cheese {
   constructor(scene, position) {
@@ -28,28 +32,39 @@ export class Cheese {
   build() {
     const tex = cheeseTexture();
     tex.repeat.set(2, 1);
-    const sideMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xfff0b0, roughness: 0.7, metalness: 0.0 });
-    const faceMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xfff4c4, roughness: 0.6 });
-    const rindMat = new THREE.MeshStandardMaterial({ color: 0xd98a2b, roughness: 0.8 });
+    const sideMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xffe9a8, roughness: 0.42, metalness: 0.0 });
+    sideMat.userData.envI = 0.5;
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: tex, color: 0xfff3c0, roughness: 0.38, bumpMap: tex, bumpScale: 0.6
+    });
+    faceMat.userData.envI = 0.5;
+    const innerMat = new THREE.MeshStandardMaterial({
+      map: tex, color: 0xf2b65a, roughness: 0.5, bumpMap: tex, bumpScale: 0.4
+    });
 
-    // wheel: cylinder oriented so circular faces point along X (stands on edge like a wheel)
     const wheel = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(this.radius, this.radius, this.thickness, 40), sideMat);
+    // main wheel with a wedge gap cut out (thetaLength < 2π)
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(this.radius, this.radius, this.thickness, 48, 1, false, WEDGE, Math.PI * 2 - WEDGE * 2),
+      [sideMat, faceMat, faceMat]
+    );
     body.rotation.z = Math.PI / 2; // axis now along X
     body.castShadow = true; body.receiveShadow = true;
     wheel.add(body);
-    // outer rind ring on both faces
-    for (const sx of [-1, 1]) {
-      const face = new THREE.Mesh(new THREE.CircleGeometry(this.radius, 40), faceMat);
-      face.position.x = sx * this.thickness / 2;
-      face.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+    // orange cut faces closing the wedge gap
+    for (const sgn of [1, -1]) {
+      const th = sgn * WEDGE;
+      const radial = new THREE.Vector3(0, Math.sin(th), Math.cos(th));
+      const axis = new THREE.Vector3(1, 0, 0);
+      const tangent = new THREE.Vector3(0, Math.cos(th), -Math.sin(th));
+      const m = new THREE.Matrix4().makeBasis(radial, axis, tangent);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(this.radius, this.thickness), innerMat);
+      face.quaternion.setFromRotationMatrix(m);
+      face.position.copy(radial).multiplyScalar(this.radius / 2);
+      face.castShadow = true; face.receiveShadow = true;
       wheel.add(face);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(this.radius, 0.12, 12, 40), rindMat);
-      ring.position.x = sx * this.thickness / 2;
-      ring.rotation.y = Math.PI / 2;
-      wheel.add(ring);
     }
-    // cute wedge already "bitten" hint on top
     this.wheel = wheel;
     this.root.add(wheel);
 
@@ -58,13 +73,13 @@ export class Cheese {
     this.halo.position.set(0, 0, 0);
     this.root.add(this.halo);
 
-    // floating arrow hint (a small cone bobbing above)
+    // floating arrow hint (a small cone bobbing above, pointing down)
     const arrow = new THREE.Mesh(
       new THREE.ConeGeometry(0.3, 0.6, 4),
       new THREE.MeshBasicMaterial({ color: 0xffcf4d })
     );
     arrow.position.y = this.radius + 1.2;
-    arrow.rotation.x = Math.PI; // point down at the cheese
+    arrow.rotation.x = Math.PI;
     this.root.add(arrow);
     this.arrow = arrow;
   }

@@ -10,6 +10,7 @@ export class UI {
     this.promptEl = document.getElementById('prompt');
     this.flashEl = document.getElementById('flash');
     this.card = document.getElementById('card');
+    this.cardImg = document.getElementById('card-img');
     this.cardTitle = document.getElementById('card-title');
     this.cardBody = document.getElementById('card-body');
     this.cardBtn = document.getElementById('card-btn');
@@ -48,8 +49,18 @@ export class UI {
     setTimeout(() => { this.flashEl.style.opacity = '0'; }, 120);
   }
 
-  // returns a Promise that resolves when the user clicks Continue
-  showCard(title, body, btn = 'Continue') {
+  // returns a Promise that resolves when the user clicks Continue.
+  // img (optional) shows splash artwork above the text.
+  showCard(title, body, btn = 'Continue', img = null) {
+    if (this.cardImg) {
+      if (img) {
+        this.cardImg.src = img;
+        this.cardImg.style.display = 'block';
+      } else {
+        this.cardImg.removeAttribute('src');
+        this.cardImg.style.display = 'none';
+      }
+    }
     this.cardTitle.textContent = title;
     this.cardBody.innerHTML = body;
     this.cardBtn.textContent = btn;

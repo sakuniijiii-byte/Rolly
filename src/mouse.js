@@ -1,8 +1,11 @@
-// The player mouse: procedural mesh + 3rd-person controller + combat.
+// The player mouse — modeled on the generated mouse_hero.jpg character sheet:
+// blue-gray fur, cream belly/muzzle, huge pink-lined ears, pink tail, red cape
+// with gold trim, diagonal strap + gold medallion, brown boots, tiny sword.
 import * as THREE from 'three';
 import { HALF_W, HALF_D, ROOM } from './world.js';
+import { furTexture } from './textures.js';
 
-const FUR = 0x9aa0a8, FUR_DARK = 0x6f757d, BELLY = 0xe9e3d6, PINK = 0xf2a6b4;
+const BELLY = 0xefe4cd, PINK = 0xefa08f, NOSE = 0xe58a7c, TAILPINK = 0xe3a094;
 
 export class Mouse {
   constructor(scene) {
@@ -30,12 +33,22 @@ export class Mouse {
   }
 
   build() {
-    const furMat = new THREE.MeshStandardMaterial({ color: FUR, roughness: 0.85, metalness: 0.0 });
-    const furDarkMat = new THREE.MeshStandardMaterial({ color: FUR_DARK, roughness: 0.9 });
-    const bellyMat = new THREE.MeshStandardMaterial({ color: BELLY, roughness: 0.8 });
-    const pinkMat = new THREE.MeshStandardMaterial({ color: PINK, roughness: 0.6 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x101015, roughness: 0.3 });
-    const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+    const furTex = furTexture();
+    const furMat = new THREE.MeshStandardMaterial({ map: furTex, color: 0x8b95a1, roughness: 0.92, metalness: 0.0 });
+    const furDarkMat = new THREE.MeshStandardMaterial({ map: furTex, color: 0x67707b, roughness: 0.95 });
+    const bellyMat = new THREE.MeshStandardMaterial({ color: BELLY, roughness: 0.95 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: PINK, roughness: 0.7 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: NOSE, roughness: 0.45 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: TAILPINK, roughness: 0.75 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x3a2517, roughness: 0.15 });
+    const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x3f444b, roughness: 0.9 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x6e4f33, roughness: 0.8 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8ab3e, metalness: 0.95, roughness: 0.28 });
+    goldMat.userData.envI = 1.1;
+    const capeMat = new THREE.MeshStandardMaterial({ color: 0xa5382f, roughness: 0.85, side: THREE.DoubleSide });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xc9a13b, metalness: 0.6, roughness: 0.45, side: THREE.DoubleSide });
     this.furMat = furMat; this.pinkMat = pinkMat;
 
     const body = new THREE.Group();
@@ -58,37 +71,50 @@ export class Mouse {
     this.head = head;
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.4, 22, 18), furMat);
     skull.castShadow = true; head.add(skull);
-    // snout
-    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), furMat);
-    snout.scale.set(1, 0.8, 1.3); snout.position.set(0, -0.05, 0.32); head.add(snout);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), pinkMat);
+    // cream muzzle (like the hero sheet)
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), bellyMat);
+    snout.scale.set(1.05, 0.8, 1.3); snout.position.set(0, -0.06, 0.3); head.add(snout);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), noseMat);
+    nose.scale.set(1.15, 0.85, 0.9);
     nose.position.set(0, -0.02, 0.56); head.add(nose);
-    // eyes
+    // big glossy eyes + brows
     for (const s of [-1, 1]) {
-      const white = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), eyeWhite);
-      white.position.set(s * 0.17, 0.08, 0.26); head.add(white);
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), eyeMat);
-      iris.position.set(s * 0.17, 0.08, 0.345); head.add(iris);
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      shine.position.set(s * 0.17 + 0.02, 0.12, 0.41); head.add(shine);
+      const white = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), eyeWhite);
+      white.position.set(s * 0.17, 0.09, 0.27); head.add(white);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), eyeMat);
+      iris.position.set(s * 0.17, 0.09, 0.365); head.add(iris);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      shine.position.set(s * 0.17 + 0.025, 0.13, 0.44); head.add(shine);
+      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.14, 3, 6), browMat);
+      brow.position.set(s * 0.17, 0.27, 0.32);
+      brow.rotation.z = Math.PI / 2 - s * 0.35;
+      brow.rotation.x = -0.3;
+      head.add(brow);
     }
-    // ears
+    // huge round ears with pink linings
     for (const s of [-1, 1]) {
       const ear = new THREE.Group();
-      ear.position.set(s * 0.32, 0.34, -0.02);
-      const outer = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 14), furMat);
-      outer.scale.set(1, 1.1, 0.4); outer.castShadow = true; ear.add(outer);
-      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), pinkMat);
-      inner.scale.set(1, 1.05, 0.3); inner.position.z = 0.06; ear.add(inner);
-      ear.rotation.z = s * 0.15;
+      ear.position.set(s * 0.34, 0.36, -0.02);
+      const outer = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), furMat);
+      outer.scale.set(1, 1.12, 0.42); outer.castShadow = true; ear.add(outer);
+      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), pinkMat);
+      inner.scale.set(1, 1.08, 0.3); inner.position.z = 0.07; ear.add(inner);
+      ear.rotation.z = s * 0.18;
       head.add(ear);
     }
+    // spiky fur tuft on top of the head
+    for (const [tx, rz, th] of [[-0.09, 0.45, 0.2], [0.02, 0.08, 0.27], [0.11, -0.4, 0.21]]) {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, th, 8), furDarkMat);
+      tuft.position.set(tx, 0.42, -0.02);
+      tuft.rotation.z = rz;
+      head.add(tuft);
+    }
     // whiskers
-    const wMat = new THREE.MeshBasicMaterial({ color: 0xeeeeee });
+    const wMat = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 });
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4), wMat);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.68, 4), wMat);
       w.rotation.z = Math.PI / 2; w.rotation.y = s * 0.3;
-      w.position.set(s * 0.18, -0.02 + i * 0.05, 0.5);
+      w.position.set(s * 0.2, -0.02 + i * 0.05, 0.52);
       w.rotation.x = (i - 1) * 0.18;
       head.add(w);
     }
@@ -96,21 +122,64 @@ export class Mouse {
     // arms (with little fists) — animated
     this.armL = this.makeArm(furMat, pinkMat, -1, body, 0.45);
     this.armR = this.makeArm(furMat, pinkMat, 1, body, 0.45);
+    this.attachSword(this.armR, goldMat, leatherMat);
 
-    // legs
-    this.legL = this.makeLeg(furMat, -1, body, 0.5);
-    this.legR = this.makeLeg(furMat, 1, body, 0.5);
+    // legs with brown boots + pink toes
+    this.legL = this.makeLeg(furMat, bootMat, pinkMat, -1, body, 0.5);
+    this.legR = this.makeLeg(furMat, bootMat, pinkMat, 1, body, 0.5);
 
-    // tail
+    // long pink tail curling up at the end (hero sheet)
     const tailCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.4, -0.7),
-      new THREE.Vector3(0.1, 0.3, -1.1),
-      new THREE.Vector3(-0.15, 0.55, -1.5),
-      new THREE.Vector3(0.2, 0.9, -1.8),
+      new THREE.Vector3(0, 0.42, -0.65),
+      new THREE.Vector3(0.08, 0.32, -1.1),
+      new THREE.Vector3(-0.18, 0.6, -1.45),
+      new THREE.Vector3(0.05, 0.95, -1.7),
+      new THREE.Vector3(0.3, 1.12, -1.6),
     ]);
-    const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 24, 0.09, 8, false), furMat);
+    const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 24, 0.075, 8, false), tailMat);
     tail.castShadow = true; body.add(tail);
     this.tail = tail;
+
+    // ---- red cape with gold trim (flutters as he runs) ----
+    const cape = new THREE.Group();
+    cape.position.set(0, 1.04, -0.14);
+    const capeGeo = new THREE.CylinderGeometry(0.52, 0.82, 0.98, 20, 1, true, Math.PI - 1.2, 2.4);
+    capeGeo.translate(0, -0.49, 0); // top of cape at group origin (neck)
+    const capeMesh = new THREE.Mesh(capeGeo, capeMat);
+    capeMesh.castShadow = true;
+    cape.add(capeMesh);
+    const trimGeo = new THREE.CylinderGeometry(0.795, 0.835, 0.15, 20, 1, true, Math.PI - 1.2, 2.4);
+    trimGeo.translate(0, -0.9, 0);
+    const trim = new THREE.Mesh(trimGeo, trimMat);
+    cape.add(trim);
+    cape.rotation.x = 0.34;
+    body.add(cape);
+    this.cape = cape;
+    // scarf ring at the neck
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 20), capeMat);
+    scarf.position.set(0, 1.0, 0.12); scarf.rotation.x = 1.35; scarf.castShadow = true;
+    body.add(scarf);
+
+    // diagonal leather strap + gold medallion + hip pouch
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.98, 0.05), leatherMat);
+    strap.position.set(0.04, 0.72, 0.52);
+    strap.rotation.set(-0.12, 0, 0.68);
+    strap.castShadow = true;
+    body.add(strap);
+    const medallion = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 20), goldMat);
+    disc.rotation.x = Math.PI / 2; medallion.add(disc);
+    const discIn = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.065, 20),
+      new THREE.MeshStandardMaterial({ color: 0xb8862e, metalness: 0.95, roughness: 0.35 }));
+    discIn.rotation.x = Math.PI / 2; medallion.add(discIn);
+    medallion.position.set(-0.08, 0.98, 0.56);
+    body.add(medallion);
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.3, 0.15), leatherMat);
+    pouch.position.set(0.5, 0.42, -0.05); pouch.rotation.z = 0.15; pouch.castShadow = true;
+    body.add(pouch);
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.16), bootMat);
+    flap.position.set(0.5, 0.59, -0.05); flap.rotation.z = 0.15;
+    body.add(flap);
   }
 
   makeArm(mat, pink, side, parent, y) {
@@ -124,13 +193,44 @@ export class Mouse {
     parent.add(g);
     return g;
   }
-  makeLeg(mat, side, parent, y) {
+
+  // tiny sword gripped in the right fist, like the hero sheet's action pose
+  attachSword(arm, goldMat, leatherMat) {
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xd7dde2, metalness: 0.95, roughness: 0.22 });
+    bladeMat.userData.envI = 1.2;
+    const sword = new THREE.Group();
+    sword.position.set(0, -0.44, 0.03);
+    sword.rotation.x = -0.55; // blade angles forward from the fist
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.58, 0.13), bladeMat);
+    blade.position.y = -0.36; blade.castShadow = true; sword.add(blade);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.16, 4), bladeMat);
+    tip.scale.set(0.4, 1, 1);
+    tip.position.y = -0.73; tip.rotation.x = Math.PI; sword.add(tip);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.24), goldMat);
+    guard.position.y = -0.07; sword.add(guard);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8), leatherMat);
+    grip.position.y = 0.03; sword.add(grip);
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), goldMat);
+    pommel.position.y = 0.13; sword.add(pommel);
+    arm.add(sword);
+    this.sword = sword;
+  }
+
+  makeLeg(mat, bootMat, pinkMat, side, parent, y) {
     const g = new THREE.Group();
     g.position.set(side * 0.28, y, -0.1);
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.3, 4, 8), mat);
     thigh.position.y = -0.18; g.add(thigh);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mat);
-    foot.scale.set(1, 0.5, 1.3); foot.position.set(0, -0.36, 0.08); g.add(foot);
+    // brown boot cuff
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.2, 12), bootMat);
+    cuff.position.y = -0.33; g.add(cuff);
+    // bare pink foot with toes poking out of the boot
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), pinkMat);
+    foot.scale.set(1, 0.5, 1.35); foot.position.set(0, -0.44, 0.1); g.add(foot);
+    for (const tx of [-0.09, 0, 0.09]) {
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), pinkMat);
+      toe.position.set(tx, -0.47, 0.3); g.add(toe);
+    }
     parent.add(g);
     return g;
   }
@@ -183,7 +283,7 @@ export class Mouse {
       const want = Math.atan2(wx, wz);
       this.facing = lerpAngle(this.facing, want, 0.2);
     }
-    this.body.rotation.y = this.facing; // facing toward +z when facing=0? we set rotation accordingly
+    this.body.rotation.y = this.facing;
 
     // ----- state transitions from input -----
     if (input.justPressed('Space') || input.justPressed('Mouse0')) this.tryAttack();
@@ -284,6 +384,13 @@ export class Mouse {
       this.body.rotation.x += dt * 22;
     } else {
       this.body.rotation.x *= 0.85;
+    }
+
+    // cape flutter — more sway the faster he runs
+    if (this.cape) {
+      const spF = Math.min(1, this.vel.length() / 6);
+      this.cape.rotation.x = 0.34 + Math.sin(this.t * 5.2) * 0.07 * (0.4 + spF) + spF * 0.28;
+      this.cape.rotation.z = Math.sin(this.t * 3.7) * 0.06 * (0.3 + spF);
     }
   }
 

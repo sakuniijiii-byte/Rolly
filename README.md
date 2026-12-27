@@ -63,6 +63,15 @@ npm run build    # production build into dist/
 - **Generated concept art** in `public/art/` (`basement_hero.jpg` is the
   loading-screen backdrop; `mouse_hero.jpg` / `roach_gang.jpg` were used as
   character design targets for the procedural models).
+- **Matched to the images:** the mouse was rebuilt from `mouse_hero.jpg`
+  (red cape with gold trim, strap + gold medallion, boots, tiny sword, pink
+  tail, fur texture); the cockroaches became the upright "Roach Crew"
+  gangsters from `roach_gang.jpg` (boss in jacket + gold chain, goggles /
+  hoodie / bandana / bruiser variants, glowing eyes, curling antennae); the
+  basement gained the photo's peeling plaster + exposed brick, stenciled
+  signs, pillar, shelving, valve wheel, trash, papers, reflective puddles and
+  drain grate. Three new splash illustrations (`intro_splash.jpg`,
+  `fight_hero.jpg`, `ride_hero.jpg`) illustrate the story cards.
 
 ## Layout
 

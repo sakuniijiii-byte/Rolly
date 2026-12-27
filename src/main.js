@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 import { buildWorld, HALF_W, HALF_D } from './world.js';
 import { Mouse } from './mouse.js';
@@ -33,6 +35,16 @@ class Game {
     this.world = buildWorld(this.scene);
     this.player = new Mouse(this.scene);
     this.cheese = new Cheese(this.scene, this.world.cheesePos.clone());
+
+    // tame environment reflections everywhere except materials that opted in
+    // via userData.envI (puddles, gold, blade, cheese…)
+    this.scene.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (m.isMeshStandardMaterial) m.envMapIntensity = m.userData.envI ?? 0.22;
+      }
+    });
     this.gang = [];
     this.gangSpawned = false;
 
@@ -72,16 +84,22 @@ class Game {
 
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
     this.camera.position.set(0, 5, 12);
+
+    // soft studio reflections (PMREM) — gives the wet roach shells, gold and
+    // puddles their glossy sheen; intensities are tamed per-material below
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   }
 
   setupPost() {
-    this.composer = new EffectComposer(this.renderer);
+    const size = new THREE.Vector2(window.innerWidth, window.innerHeight);
+    // 4× MSAA on the HDR target so edges stay clean through the bloom chain
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.7, 0.6, 0.82
-    );
+    this.bloom = new UnrealBloomPass(size, 0.7, 0.6, 0.82);
     this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass()); // correct tone mapping + sRGB out
   }
 
   async boot() {
@@ -102,7 +120,8 @@ class Game {
       `You are a little mouse who wakes up alone in a cold, dirty basement — no cheese, no friends, just the drip of rusty pipes.<br><br>` +
       `Somewhere in the dark sits a forgotten <b>wheel of cheese</b>. The cockroach gang that lives here will not give it up without a fight.<br><br>` +
       `Find the cheese. Fight for it. Then <b>roll</b> out of here.`,
-      'Wake up'
+      'Wake up',
+      '/art/intro_splash.jpg'
     );
     this.ui.hideCard();
     this.input.enabled = true;
@@ -130,7 +149,7 @@ class Game {
     this.gang = spawnGang(this.scene, this.world.cheesePos.clone(), 5);
     this.totalGang = this.gang.length;
     this.state = 'combat';
-    this.ui.showGang(true, 'COCKROACH GANG');
+    this.ui.showGang(true, 'ROACH CREW');
     this.ui.setObjective('The cockroach gang wakes! <b>Defeat them</b> to claim the cheese.');
     this.ui.toast('The cockroach gang will not share their cheese!', 3000);
   }
@@ -270,7 +289,8 @@ class Game {
       this.ui.showCard(
         'Caught by the gang',
         `The cockroaches overran you in the dark.<br><br>Even the bravest mouse needs a plan. Try again?`,
-        'Try again'
+        'Try again',
+        '/art/fight_hero.jpg'
       ).then(() => location.reload());
     }
   }
@@ -296,7 +316,8 @@ class Game {
       `Sunlight leaks through the basement door as your cheese wheel crests the threshold.<br><br>` +
       `One tiny mouse. One wheel of cheese. Zero cockroaches left standing.<br><br>` +
       `<b>— The end (for now) —</b>`,
-      'Play again'
+      'Play again',
+      '/art/ride_hero.jpg'
     ).then(() => location.reload());
   }
 
